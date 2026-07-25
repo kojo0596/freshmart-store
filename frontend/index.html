@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreshMart — Groceries & Electronics Delivered</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="container">
+    <span>🚚 Free delivery on orders over $50</span>
+    <a href="#">Help Center</a>
+  </div>
+</div>
+<header class="navbar">
+  <div class="container">
+    <a href="index.html" class="logo"><img src="images/logo-light.svg" alt="FreshMart"></a>
+    <form id="search-form" class="search-form">
+      <input type="search" placeholder="Search rice, tomatoes, phones..." aria-label="Search products">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="nav-actions">
+      <a href="account.html" id="account-link" class="nav-icon-link">
+        <span class="icon">👤</span>
+        <span class="label">Login</span>
+      </a>
+      <a href="cart.html" class="nav-icon-link">
+        <span class="icon">🛒</span>
+        <span class="label">Cart</span>
+        <span class="cart-count" style="display:none">0</span>
+      </a>
+    </nav>
+    <button class="nav-mobile-toggle" aria-label="Menu">☰</button>
+  </div>
+  <div class="dept-tabs">
+    <div class="container">
+      <a href="products.html" class="dept-tab" data-department="">All</a>
+      <a href="products.html?department=groceries" class="dept-tab" data-department="groceries">Groceries</a>
+      <a href="products.html?department=electronics" class="dept-tab" data-department="electronics">Electronics</a>
+      <a href="products.html?category=Fresh+Fruits" class="dept-tab" data-department="">Fresh Fruits</a>
+      <a href="products.html?category=Beverages" class="dept-tab" data-department="">Beverages</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-copy">
+      <span class="eyebrow">Open now · Delivering today</span>
+      <h1>From rice and tomatoes to your next phone — all in one basket.</h1>
+      <p>Shop fresh groceries and everyday electronics, and get it delivered to your door. Real stock, real prices, real fast.</p>
+      <div class="hero-actions">
+        <a href="products.html?department=groceries" class="btn btn-amber">Shop groceries</a>
+        <a href="products.html?department=electronics" class="btn btn-outline" style="border-color:#fff;color:#fff;">Shop electronics</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>29+</strong><span>products in stock</span></div>
+        <div><strong>&lt; 60min</strong><span>average delivery</span></div>
+        <div><strong>4.7★</strong><span>average rating</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <img class="big" src="images/tomatoes.svg" alt="Fresh tomatoes">
+      <img src="images/rice-basmati.svg" alt="Basmati rice">
+      <img src="images/phone-x12.svg" alt="Smartphone">
+    </div>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">Browse</span>
+      <h2>Shop by category</h2>
+    </div>
+  </div>
+  <div class="category-rail" id="category-rail"></div>
+</section>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">Handpicked</span>
+      <h2>Popular this week</h2>
+    </div>
+    <a href="products.html">View all products →</a>
+  </div>
+  <div class="product-grid" id="featured-grid">
+    <p style="color:var(--ink-soft);">Loading products…</p>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">Also in store</span>
+      <h2>Electronics & home</h2>
+    </div>
+    <a href="products.html?department=electronics">View all electronics →</a>
+  </div>
+  <div class="product-grid" id="electronics-grid">
+    <p style="color:var(--ink-soft);">Loading products…</p>
+  </div>
+</section>
+
+<footer>
+  <div class="container footer-grid">
+    <div>
+      <img src="images/logo-light.svg" alt="FreshMart" style="height:28px;margin-bottom:12px;">
+      <p style="font-size:13px;max-width:280px;color:#b9d3c3;">Groceries and everyday essentials delivered fresh to your door — from rice and tomatoes to phones and appliances.</p>
+    </div>
+    <div>
+      <h5>Shop</h5>
+      <a href="products.html?department=groceries">Groceries</a>
+      <a href="products.html?department=electronics">Electronics</a>
+      <a href="products.html">All products</a>
+    </div>
+    <div>
+      <h5>Account</h5>
+      <a href="login.html">Login</a>
+      <a href="register.html">Create account</a>
+      <a href="account.html">My orders</a>
+    </div>
+    <div>
+      <h5>Company</h5>
+      <a href="admin-login.html">Store admin</a>
+      <a href="#">Contact us</a>
+    </div>
+  </div>
+  <div class="footer-bottom">© <span id="year"></span> FreshMart. All rights reserved.</div>
+</footer>
+
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/products.js"></script>
+<script src="js/main.js"></script>
+<script>
+async function loadHome() {
+  const rail = document.getElementById("category-rail");
+  const categories = Object.keys(CATEGORY_ICON);
+  rail.innerHTML = categories
+    .map(
+      (c) => `<a class="category-card" href="products.html?category=${encodeURIComponent(c)}">
+        <div class="emoji">${CATEGORY_ICON[c]}</div><span>${c}</span></a>`
+    )
+    .join("");
+
+  const all = await Api.getProducts();
+
+  const featured = all.filter((p) => p.featured).slice(0, 8);
+  const featuredGrid = document.getElementById("featured-grid");
+  featuredGrid.innerHTML = (featured.length ? featured : all.slice(0, 8)).map(productCardHTML).join("");
+  wireAddToCartButtons(featuredGrid, all);
+
+  const electronics = all.filter((p) => p.department === "electronics").slice(0, 4);
+  const elecGrid = document.getElementById("electronics-grid");
+  elecGrid.innerHTML = electronics.map(productCardHTML).join("") || "<p>No electronics found.</p>";
+  wireAddToCartButtons(elecGrid, all);
+}
+loadHome();
+</script>
+</body>
+</html>

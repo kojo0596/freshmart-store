@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — FreshMart</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="container"><span>🔒 Secure checkout</span><a href="cart.html">Back to cart</a></div></div>
+<header class="navbar">
+  <div class="container">
+    <a href="index.html" class="logo"><img src="images/logo-light.svg" alt="FreshMart"></a>
+    <div style="flex:1"></div>
+    <nav class="nav-actions">
+      <a href="cart.html" class="nav-icon-link"><span class="icon">🛒</span><span class="label">Cart</span><span class="cart-count" style="display:none">0</span></a>
+    </nav>
+  </div>
+</header>
+
+<section class="section container">
+  <div class="steps">
+    <div class="step-pill active" id="pill-1"><span class="num">1</span> Delivery address</div>
+    <div class="step-pill" id="pill-2"><span class="num">2</span> Payment</div>
+    <div class="step-pill" id="pill-3"><span class="num">3</span> Confirmation</div>
+  </div>
+
+  <div id="checkout-content" style="max-width:640px;margin:0 auto;"></div>
+</section>
+
+<footer style="margin-top:0;">
+  <div class="footer-bottom" style="padding:20px 0;">© <span id="year"></span> FreshMart. All rights reserved.</div>
+</footer>
+
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+if (Cart.count() === 0) window.location.href = "cart.html";
+if (!Auth.requireLogin("login.html")) { /* redirected */ }
+
+let step = 1;
+let address = Auth.getUser()?.address || {};
+let paymentMethod = "mock";
+let placedOrder = null;
+
+function setStep(n) {
+  step = n;
+  ["pill-1", "pill-2", "pill-3"].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.toggle("active", i === n - 1);
+    el.classList.toggle("done", i < n - 1);
+  });
+  render();
+}
+
+function render() {
+  const box = document.getElementById("checkout-content");
+  if (step === 1) {
+    box.innerHTML = `
+      <div class="form-card" style="max-width:100%;">
+        <h2>Where should we deliver?</h2>
+        <form id="address-form">
+          <div class="field"><label>Full name</label><input required name="fullName" value="${address.fullName || ""}"></div>
+          <div class="field"><label>Phone number</label><input required name="phone" value="${address.phone || ""}"></div>
+          <div class="field"><label>Street address</label><input required name="street" value="${address.street || ""}"></div>
+          <div class="form-row-2">
+            <div class="field"><label>City</label><input required name="city" value="${address.city || ""}"></div>
+            <div class="field"><label>State / Region</label><input required name="state" value="${address.state || ""}"></div>
+          </div>
+          <div class="field"><label>Country</label><input required name="country" value="${address.country || ""}"></div>
+          <button class="btn btn-primary btn-block" type="submit">Continue to payment</button>
+        </form>
+      </div>`;
+    document.getElementById("address-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      address = Object.fromEntries(fd.entries());
+      Api.saveAddress(address).catch(() => {});
+      setStep(2);
+    });
+  }
+
+  if (step === 2) {
+    box.innerHTML = `
+      <div class="form-card" style="max-width:100%;">
+        <h2>How would you like to pay?</h2>
+        <label class="pay-option selected" data-value="mock">
+          <input type="radio" name="pay" value="mock" checked>
+          <div><strong>Pay on delivery / Test payment</strong><div style="font-size:13px;color:var(--ink-soft);">Instant demo payment — no card needed. Good for trying the store out.</div></div>
+        </label>
+        <label class="pay-option" data-value="card">
+          <input type="radio" name="pay" value="card">
+          <div><strong>Credit / Debit card (Stripe)</strong><div style="font-size:13px;color:var(--ink-soft);">Requires the store owner to enable real Stripe keys on the server.</div></div>
+        </label>
+        <div class="receipt" style="margin-top:20px;">
+          <h3>Order Summary</h3>
+          <div class="receipt-line"><span>Items (${Cart.count()})</span><span>${money(Cart.itemsTotal())}</span></div>
+          <div class="receipt-line"><span>Delivery</span><span>${Cart.deliveryFee() === 0 ? "FREE" : money(Cart.deliveryFee())}</span></div>
+          <div class="receipt-line total"><span>Total due</span><span>${money(Cart.grandTotal())}</span></div>
+        </div>
+        <button class="btn btn-primary btn-block" id="place-order-btn" style="margin-top:16px;">Place order — ${money(Cart.grandTotal())}</button>
+        <p id="checkout-error" class="form-error" style="display:none;margin-top:12px;"></p>
+      </div>`;
+
+    box.querySelectorAll(".pay-option").forEach((el) =>
+      el.addEventListener("click", () => {
+        box.querySelectorAll(".pay-option").forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+        el.querySelector("input").checked = true;
+        paymentMethod = el.dataset.value;
+      })
+    );
+
+    document.getElementById("place-order-btn").addEventListener("click", placeOrder);
+  }
+
+  if (step === 3 && placedOrder) {
+    box.innerHTML = `
+      <div class="form-card" style="max-width:100%;text-align:center;">
+        <div style="font-size:52px;">✅</div>
+        <h2>Order placed!</h2>
+        <p style="color:var(--ink-soft);">Order #${placedOrder._id ? placedOrder._id.slice(-6).toUpperCase() : "DEMO"} has been sent to the store. You'll get updates as it's packed and delivered.</p>
+        <div class="receipt" style="text-align:left;margin-top:20px;">
+          <h3>Receipt</h3>
+          ${placedOrder.items
+            .map((i) => `<div class="receipt-line"><span>${i.quantity} × ${i.name}</span><span>${money(i.price * i.quantity)}</span></div>`)
+            .join("")}
+          <div class="receipt-line total"><span>Total paid</span><span>${money(placedOrder.totalPrice)}</span></div>
+        </div>
+        <a href="account.html" class="btn btn-primary btn-block" style="margin-top:20px;">View my orders</a>
+        <a href="products.html" class="btn btn-ghost btn-block" style="margin-top:6px;">Continue shopping</a>
+      </div>`;
+  }
+}
+
+async function placeOrder() {
+  const errorEl = document.getElementById("checkout-error");
+  errorEl.style.display = "none";
+  const btn = document.getElementById("place-order-btn");
+  btn.disabled = true;
+  btn.textContent = "Placing order…";
+
+  try {
+    const items = Cart.getItems().map((i) => ({ productId: i.id, quantity: i.quantity }));
+    const order = await Api.placeOrder({ items, shippingAddress: address });
+
+    if (paymentMethod === "mock") {
+      const paid = await Api.payOrder(order._id, {});
+      placedOrder = paid;
+    } else {
+      // Real Stripe flow: the server creates a PaymentIntent, and Stripe.js on this
+      // page would collect the card and confirm it before calling /pay. See
+      // DEPLOYMENT.md → "Enabling real card payments" for the full wiring.
+      errorEl.textContent =
+        "Card payments need Stripe to be switched on by the store owner first (PAYMENT_MODE=stripe in the backend .env). Using test payment instead.";
+      errorEl.style.display = "block";
+      const paid = await Api.payOrder(order._id, {});
+      placedOrder = paid;
+    }
+
+    Cart.clear();
+    setStep(3);
+  } catch (err) {
+    errorEl.textContent = err.message === "DEMO_MODE"
+      ? "This is a frontend preview only — connect the backend server to place real orders."
+      : err.message || "Something went wrong placing your order.";
+    errorEl.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Place order — " + money(Cart.grandTotal());
+  }
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="g18706" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FBE8E6"/>
+      <stop offset="100%" stop-color="#F3C7C2"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" rx="28" fill="url(#g18706)"/>
+  <circle cx="300" cy="240" r="130" fill="rgba(255,255,255,0.55)"/>
+  <text x="300" y="288" font-size="150" text-anchor="middle" dominant-baseline="middle">🍗</text>
+  <text x="300" y="450" font-size="34" font-family="Poppins, Arial, sans-serif" font-weight="600" fill="#22392E" text-anchor="middle">Fresh Tilapia</text>
+  <text x="300" y="495" font-size="34" font-family="Poppins, Arial, sans-serif" font-weight="600" fill="#22392E" text-anchor="middle">Fish</text>
+</svg>

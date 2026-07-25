@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product — FreshMart</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="container"><span>🚚 Free delivery on orders over $50</span><a href="#">Help Center</a></div></div>
+<header class="navbar">
+  <div class="container">
+    <a href="index.html" class="logo"><img src="images/logo-light.svg" alt="FreshMart"></a>
+    <form id="search-form" class="search-form">
+      <input type="search" placeholder="Search rice, tomatoes, phones..." aria-label="Search products">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="nav-actions">
+      <a href="account.html" id="account-link" class="nav-icon-link"><span class="icon">👤</span><span class="label">Login</span></a>
+      <a href="cart.html" class="nav-icon-link"><span class="icon">🛒</span><span class="label">Cart</span><span class="cart-count" style="display:none">0</span></a>
+    </nav>
+    <button class="nav-mobile-toggle" aria-label="Menu">☰</button>
+  </div>
+  <div class="dept-tabs">
+    <div class="container">
+      <a href="products.html" class="dept-tab" data-department="">All</a>
+      <a href="products.html?department=groceries" class="dept-tab" data-department="groceries">Groceries</a>
+      <a href="products.html?department=electronics" class="dept-tab" data-department="electronics">Electronics</a>
+    </div>
+  </div>
+</header>
+
+<section class="section container" id="product-section">
+  <p style="color:var(--ink-soft);">Loading product…</p>
+</section>
+
+<section class="section container">
+  <div class="section-head"><div><span class="eyebrow">You might also like</span><h2>More in this category</h2></div></div>
+  <div class="product-grid" id="related-grid"></div>
+</section>
+
+<footer>
+  <div class="container footer-grid">
+    <div><img src="images/logo-light.svg" alt="FreshMart" style="height:28px;margin-bottom:12px;"></div>
+    <div><h5>Shop</h5><a href="products.html?department=groceries">Groceries</a><a href="products.html?department=electronics">Electronics</a></div>
+    <div><h5>Account</h5><a href="login.html">Login</a><a href="account.html">My orders</a></div>
+    <div><h5>Company</h5><a href="admin-login.html">Store admin</a></div>
+  </div>
+  <div class="footer-bottom">© <span id="year"></span> FreshMart. All rights reserved.</div>
+</footer>
+
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/products.js"></script>
+<script src="js/main.js"></script>
+<script>
+let qty = 1;
+
+async function init() {
+  const slug = new URLSearchParams(window.location.search).get("slug");
+  const section = document.getElementById("product-section");
+  const product = await Api.getProduct(slug);
+
+  if (!product) {
+    section.innerHTML = `<div class="empty-state"><h3>Product not found</h3><a href="products.html" class="btn btn-primary">Back to shop</a></div>`;
+    return;
+  }
+
+  document.title = product.name + " — FreshMart";
+  section.innerHTML = `
+    <div class="product-detail">
+      <div class="gallery"><img src="images/${product.image}" alt="${product.name}"></div>
+      <div class="info">
+        <span class="category-label">${product.category}</span>
+        <h1>${product.name}</h1>
+        <span class="price">${money(product.price)}</span>
+        <span class="unit"> · ${product.unit}</span>
+        <p class="desc">${product.description || ""}</p>
+        <div class="stepper-row">
+          <div class="qty-stepper">
+            <button id="qty-minus">−</button>
+            <span id="qty-value">1</span>
+            <button id="qty-plus">+</button>
+          </div>
+          <button class="btn btn-primary" id="add-to-cart-btn">Add to cart</button>
+        </div>
+        <p style="font-size:13px;color:var(--ink-soft);">✓ In stock · Delivered fresh · Free returns within 24h</p>
+      </div>
+    </div>`;
+
+  document.getElementById("qty-minus").addEventListener("click", () => {
+    qty = Math.max(1, qty - 1);
+    document.getElementById("qty-value").textContent = qty;
+  });
+  document.getElementById("qty-plus").addEventListener("click", () => {
+    qty += 1;
+    document.getElementById("qty-value").textContent = qty;
+  });
+  document.getElementById("add-to-cart-btn").addEventListener("click", () => {
+    Cart.add(product, qty);
+    showToast(qty + " × " + product.name + " added to cart");
+  });
+
+  const related = (await Api.getProducts({ category: product.category })).filter((p) => p.slug !== product.slug);
+  const relatedGrid = document.getElementById("related-grid");
+  relatedGrid.innerHTML = related.slice(0, 4).map(productCardHTML).join("") || "<p>No related products.</p>";
+  wireAddToCartButtons(relatedGrid, related);
+}
+init();
+</script>
+</body>
+</html>

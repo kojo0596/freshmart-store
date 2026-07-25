@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Store Admin Login — FreshMart</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body style="background:var(--forest-dark);min-height:100vh;">
+
+<section class="section container" style="padding-top:80px;">
+  <div class="form-card">
+    <img src="images/logo.svg" alt="FreshMart" style="height:26px;margin:0 auto 18px;display:block;">
+    <h2>Store Admin</h2>
+    <p class="sub">Sign in to view and manage incoming orders.</p>
+    <p id="error" class="form-error" style="display:none;"></p>
+    <form id="admin-login-form">
+      <div class="field"><label>Admin email</label><input type="email" name="email" required autocomplete="email"></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
+      <button class="btn btn-primary btn-block" type="submit">Log in to dashboard</button>
+    </form>
+    <p class="form-foot" style="font-size:12px;">Default seed admin: the email listed in ADMIN_EMAILS in your .env, password <code>Admin123!</code> (change it after first login).</p>
+    <p class="form-foot"><a href="login.html" style="color:var(--ink-soft);">← Back to customer login</a></p>
+  </div>
+</section>
+
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script>
+document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById("error");
+  errorEl.style.display = "none";
+  const fd = new FormData(e.target);
+  try {
+    const user = await Api.login({ email: fd.get("email"), password: fd.get("password") });
+    if (user.role !== "admin") {
+      errorEl.textContent = "That account isn't an admin account.";
+      errorEl.style.display = "block";
+      return;
+    }
+    Auth.setSession(user);
+    window.location.href = "admin.html";
+  } catch (err) {
+    errorEl.textContent = err.message === "DEMO_MODE"
+      ? "No backend server detected — start the backend to log in (see README)."
+      : err.message;
+    errorEl.style.display = "block";
+  }
+});
+</script>
+</body>
+</html>

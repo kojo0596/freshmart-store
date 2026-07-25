@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — FreshMart</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body style="background:var(--cream);">
+
+<header class="navbar" style="position:static;">
+  <div class="container">
+    <a href="index.html" class="logo"><img src="images/logo-light.svg" alt="FreshMart"></a>
+  </div>
+</header>
+
+<section class="section container" style="padding-top:60px;">
+  <div class="form-card">
+    <h2>Welcome back</h2>
+    <p class="sub">Log in to see your orders and check out faster.</p>
+    <p id="error" class="form-error" style="display:none;"></p>
+    <form id="login-form">
+      <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
+      <button class="btn btn-primary btn-block" type="submit">Log in</button>
+    </form>
+    <p class="form-foot">New to FreshMart? <a href="register.html" style="color:var(--forest);font-weight:600;">Create an account</a></p>
+    <p class="form-foot"><a href="admin-login.html" style="color:var(--ink-soft);">Store admin login →</a></p>
+  </div>
+</section>
+
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/main.js"></script>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById("error");
+  errorEl.style.display = "none";
+  const fd = new FormData(e.target);
+  try {
+    const user = await Api.login({ email: fd.get("email"), password: fd.get("password") });
+    Auth.setSession(user);
+    const next = new URLSearchParams(window.location.search).get("next");
+    window.location.href = next && next !== "/" ? next.split("/").pop() || "index.html" : "index.html";
+  } catch (err) {
+    errorEl.textContent = err.message === "DEMO_MODE"
+      ? "No backend server detected — start the backend to log in for real (see README)."
+      : err.message;
+    errorEl.style.display = "block";
+  }
+});
+</script>
+</body>
+</html>

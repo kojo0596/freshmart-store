@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — FreshMart</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container">
+    <a href="admin.html" class="logo"><img src="images/logo-light.svg" alt="FreshMart"></a>
+    <div style="flex:1"></div>
+    <span style="color:#eef7f1;font-size:13px;" id="admin-name"></span>
+    <button class="btn btn-sm btn-outline" style="border-color:#fff;color:#fff;margin-left:14px;" id="logout-btn">Log out</button>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <aside class="admin-side">
+    <div class="brand">FreshMart Admin</div>
+    <a href="#" class="tab-link active" data-tab="overview">📊 Overview</a>
+    <a href="#" class="tab-link" data-tab="orders">📦 Orders</a>
+    <a href="products.html" target="_blank">🛒 View storefront ↗</a>
+  </aside>
+
+  <main class="admin-main">
+    <div id="tab-overview">
+      <div class="stat-cards" id="stat-cards">
+        <div class="stat-card"><div class="label">Loading…</div></div>
+      </div>
+      <h3>Latest orders</h3>
+      <div id="latest-orders"></div>
+    </div>
+
+    <div id="tab-orders" style="display:none;">
+      <div class="results-bar">
+        <h3 style="margin:0;">All orders</h3>
+        <select id="status-filter">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="packed">Packed</option>
+          <option value="out_for_delivery">Out for delivery</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Paid</th><th>Placed</th><th>Status</th></tr>
+          </thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/cart.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script>
+if (!Auth.requireAdmin()) { /* redirected to admin-login.html */ }
+
+document.getElementById("admin-name").textContent = Auth.getUser()?.name || "";
+document.getElementById("logout-btn").addEventListener("click", () => {
+  Auth.logout();
+  window.location.href = "admin-login.html";
+});
+
+document.querySelectorAll(".tab-link[data-tab]").forEach((link) => {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.querySelectorAll(".tab-link[data-tab]").forEach((l) => l.classList.remove("active"));
+    link.classList.add("active");
+    document.getElementById("tab-overview").style.display = link.dataset.tab === "overview" ? "" : "none";
+    document.getElementById("tab-orders").style.display = link.dataset.tab === "orders" ? "" : "none";
+  });
+});
+
+const STATUS_LABEL = {
+  pending: "Pending", confirmed: "Confirmed", packed: "Packed",
+  out_for_delivery: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled",
+};
+
+let allOrders = [];
+
+async function loadOverview() {
+  try {
+    const stats = await Api.adminStats();
+    document.getElementById("stat-cards").innerHTML = `
+      <div class="stat-card"><div class="label">Orders</div><div class="value">${stats.orderCount}</div></div>
+      <div class="stat-card"><div class="label">Products</div><div class="value">${stats.productCount}</div></div>
+      <div class="stat-card"><div class="label">Customers</div><div class="value">${stats.customerCount}</div></div>
+      <div class="stat-card"><div class="label">Revenue (paid)</div><div class="value">${money(stats.revenue)}</div></div>`;
+  } catch (err) {
+    document.getElementById("stat-cards").innerHTML = `<p style="color:var(--ink-soft);">Connect the backend to see live stats.</p>`;
+  }
+
+  document.getElementById("latest-orders").innerHTML = renderOrdersTable(allOrders.slice(0, 5));
+  wireStatusSelects();
+}
+
+function renderOrdersTable(orders) {
+  if (orders.length === 0) return `<div class="empty-state">No orders yet.</div>`;
+  return `<table class="admin-table"><tbody>${orders
+    .map(
+      (o) => `
+    <tr>
+      <td>#${o._id.slice(-6).toUpperCase()}</td>
+      <td>${o.user?.name || "—"}<br><span style="color:var(--ink-soft);font-size:11px;">${o.user?.email || ""}</span></td>
+      <td>${o.items.reduce((n, i) => n + i.quantity, 0)} items</td>
+      <td>${money(o.totalPrice)}</td>
+      <td>${o.isPaid ? "✅ Paid" : "❌ Unpaid"}</td>
+      <td>${new Date(o.createdAt).toLocaleDateString()}</td>
+      <td><span class="status-pill status-${o.status}">${STATUS_LABEL[o.status]}</span></td>
+    </tr>`
+    )
+    .join("")}</tbody></table>`;
+}
+
+async function loadOrders() {
+  try {
+    allOrders = await Api.adminOrders();
+  } catch (err) {
+    allOrders = [];
+  }
+  renderOrdersTab();
+  loadOverview();
+}
+
+function renderOrdersTab(filter = "") {
+  const filtered = filter ? allOrders.filter((o) => o.status === filter) : allOrders;
+  const tbody = document.getElementById("orders-tbody");
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--ink-soft);padding:30px;">No orders${filter ? " with that status" : " yet — once customers check out, they'll appear here"}.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map(
+      (o) => `
+    <tr>
+      <td>#${o._id.slice(-6).toUpperCase()}</td>
+      <td>${o.user?.name || "—"}<br><span style="color:var(--ink-soft);font-size:11px;">${o.user?.email || ""}</span></td>
+      <td>${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
+      <td>${money(o.totalPrice)}</td>
+      <td>${o.isPaid ? "✅" : "❌"}</td>
+      <td>${new Date(o.createdAt).toLocaleString()}</td>
+      <td>
+        <select data-order-id="${o._id}" class="order-status-select">
+          ${Object.keys(STATUS_LABEL).map((s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${STATUS_LABEL[s]}</option>`).join("")}
+        </select>
+      </td>
+    </tr>`
+    )
+    .join("");
+
+  wireStatusSelects();
+}
+
+function wireStatusSelects() {
+  document.querySelectorAll(".order-status-select").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      try {
+        await Api.adminUpdateOrderStatus(sel.dataset.orderId, sel.value);
+        showToast("Order status updated");
+        loadOrders();
+      } catch (err) {
+        alert("Could not update status: " + err.message);
+      }
+    });
+  });
+}
+
+document.getElementById("status-filter").addEventListener("change", (e) => renderOrdersTab(e.target.value));
+
+function showToast(msg) {
+  let toast = document.getElementById("toast");
+  if (!toast) { toast = document.createElement("div"); toast.id = "toast"; document.body.appendChild(toast); }
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
+loadOrders();
+</script>
+</body>
+</html>
